@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Xray JSON → VLESS (Hiddify)</title>
+  <style>
+    :root{
+      /* Material You-ish, but monochrome */
+      --bg: #0b0b0c;
+      --surface: #111113;
+      --surface-2:#17171a;
+      --text:#f2f2f2;
+      --muted:#b9b9b9;
+      --outline:#2a2a2f;
+      --shadow: 0 10px 30px rgba(0,0,0,.45);
+      --radius: 18px;
+      --radius-lg: 26px;
+      --focus: 0 0 0 3px rgba(255,255,255,.18);
+      --danger:#ffffff;
+      --dangerBg: rgba(255,255,255,.08);
+      --okBg: rgba(255,255,255,.10);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Noto Sans", "Liberation Sans", sans-serif;
+    }
+
+    *{ box-sizing:border-box; }
+    body{
+      margin:0;
+      font-family: var(--sans);
+      background: radial-gradient(1200px 700px at 20% -10%, #1b1b1f 0%, rgba(27,27,31,0) 60%),
+                  radial-gradient(900px 600px at 110% 20%, #1a1a1e 0%, rgba(26,26,30,0) 55%),
+                  var(--bg);
+      color: var(--text);
+    }
+
+    .wrap{
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 28px 18px 40px;
+    }
+
+    header{
+      display:flex;
+      gap:14px;
+      align-items:flex-start;
+      justify-content:space-between;
+      margin-bottom: 18px;
+    }
+    .title{
+      display:flex; flex-direction:column; gap:6px;
+    }
+    h1{
+      margin:0;
+      font-size: 20px;
+      font-weight: 650;
+      letter-spacing: .2px;
+    }
+    .subtitle{
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.35;
+      max-width: 72ch;
+    }
+
+    .chipbar{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      align-items:center;
+      justify-content:flex-end;
+    }
+
+    .chip{
+      border:1px solid var(--outline);
+      background: rgba(255,255,255,.04);
+      padding: 9px 12px;
+      border-radius: 999px;
+      color: var(--text);
+      font-size: 12px;
+      display:flex;
+      gap:8px;
+      align-items:center;
+      user-select:none;
+    }
+    .chip input{
+      accent-color: #fff;
+      transform: translateY(1px);
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 14px;
+    }
+    @media (max-width: 980px){
+      .grid{ grid-template-columns: 1fr; }
+      header{ flex-direction:column; align-items:stretch; }
+      .chipbar{ justify-content:flex-start; }
+    }
+
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+      border: 1px solid var(--outline);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+      min-height: 520px;
+      display:flex;
+      flex-direction:column;
+    }
+    .cardHead{
+      padding: 16px 16px 10px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      border-bottom: 1px solid rgba(255,255,255,.06);
+      background: rgba(0,0,0,.18);
+      backdrop-filter: blur(8px);
+    }
+    .cardHead .label{
+      display:flex;
+      flex-direction:column;
+      gap:2px;
+    }
+    .cardHead .label b{
+      font-size: 13px;
+      font-weight: 650;
+      letter-spacing:.2px;
+    }
+    .cardHead .label span{
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .btnRow{ display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end; }
+
+    button{
+      appearance:none;
+      border: 1px solid var(--outline);
+      background: rgba(255,255,255,.06);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      cursor:pointer;
+      transition: transform .06s ease, background .12s ease, border-color .12s ease;
+    }
+    button:hover{ background: rgba(255,255,255,.09); }
+    button:active{ transform: translateY(1px); }
+    button.primary{
+      background: rgba(255,255,255,.12);
+      border-color: rgba(255,255,255,.18);
+    }
+    button:focus-visible{
+      outline:none;
+      box-shadow: var(--focus);
+    }
+
+    .body{
+      padding: 12px;
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+      flex:1;
+    }
+
+    .field{
+      background: rgba(0,0,0,.25);
+      border:1px solid rgba(255,255,255,.10);
+      border-radius: var(--radius);
+      padding: 12px;
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+      flex:1;
+      min-height: 420px;
+    }
+    .fieldTop{
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+    }
+    .hint{
+      font-size:12px;
+      color: var(--muted);
+      line-height:1.35;
+    }
+    textarea{
+      width:100%;
+      flex:1;
+      min-height: 360px;
+      resize: vertical;
+      border:none;
+      outline:none;
+      background: transparent;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.5;
+      padding: 4px 2px 2px;
+    }
+    textarea::placeholder{ color: rgba(255,255,255,.35); }
+
+    .output{
+      width:100%;
+      border:none;
+      outline:none;
+      background: transparent;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.5;
+      padding: 4px 2px 2px;
+      word-break: break-all;
+      white-space: pre-wrap;
+    }
+
+    .footerNote{
+      padding: 12px 16px 16px;
+      border-top: 1px solid rgba(255,255,255,.06);
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .toast{
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      background: rgba(15,15,18,.92);
+      border:1px solid rgba(255,255,255,.14);
+      border-radius: 999px;
+      padding: 10px 14px;
+      font-size: 12px;
+      color: var(--text);
+      box-shadow: var(--shadow);
+      display:none;
+      max-width:min(92vw, 720px);
+    }
+    .toast.show{ display:block; animation: pop .16s ease; }
+    @keyframes pop{ from{ transform: translateX(-50%) translateY(6px); opacity:.2;} to{ transform: translateX(-50%) translateY(0); opacity:1; } }
+
+    .kbd{
+      font-family: var(--mono);
+      border:1px solid rgba(255,255,255,.18);
+      padding: 2px 7px;
+      border-radius: 10px;
+      font-size: 11px;
+      color: var(--text);
+      background: rgba(255,255,255,.06);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="title">
+        <h1>Xray JSON → VLESS ссылка (для Hiddify)</h1>
+        <div class="subtitle">
+          Вставь конфиг Xray (как у тебя: <span class="kbd">xray - { ... }</span>) → получишь <span class="kbd">vless://</span>.
+          Страница не отправляет данные в интернет — всё делается локально в браузере.
+        </div>
+      </div>
+
+      <div class="chipbar">
+        <label class="chip" title="Автоматически пересчитывать при вводе">
+          <input id="auto" type="checkbox" checked />
+          авто-конвертация
+        </label>
+        <label class="chip" title="Сохранять JSON в браузере (localStorage)">
+          <input id="remember" type="checkbox" checked />
+          запомнить ввод
+        </label>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- LEFT -->
+      <section class="card">
+        <div class="cardHead">
+          <div class="label">
+            <b>Ввод (Xray JSON)</b>
+            <span>Можно вставлять с префиксом “xray - ”</span>
+          </div>
+          <div class="btnRow">
+            <button id="btnExample" type="button">Вставить пример</button>
+            <button id="btnClear" type="button">Очистить</button>
+          </div>
+        </div>
+
+        <div class="body">
+          <div class="field">
+            <div class="fieldTop">
+              <div class="hint">Поддерживает: vless + reality (как в твоём примере). Ищем первый outbound с protocol=vless.</div>
+              <div class="hint"><span class="kbd">Ctrl</span>+<span class="kbd">Enter</span> — конвертировать</div>
+            </div>
+            <textarea id="input" placeholder='Вставь сюда:
+xray - {
+  "outbounds": [
+    { "protocol": "vless", ... }
+  ]
+}' spellcheck="false"></textarea>
+          </div>
+        </div>
+
+        <div class="footerNote">
+          Если в конфиге несколько outbounds — берётся первый с <span class="kbd">protocol: "vless"</span>.
+          Если чего-то не хватает — покажу понятную ошибку.
+        </div>
+      </section>
+
+      <!-- RIGHT -->
+      <section class="card">
+        <div class="cardHead">
+          <div class="label">
+            <b>Вывод (VLESS URI)</b>
+            <span>Готово для импорта в Hiddify</span>
+          </div>
+          <div class="btnRow">
+            <button id="btnCopy" type="button" class="primary">Скопировать</button>
+            <button id="btnRebuild" type="button">Собрать ссылку</button>
+          </div>
+        </div>
+
+        <div class="body">
+          <div class="field">
+            <div class="fieldTop">
+              <div class="hint">Формат: <span class="kbd">vless://UUID@HOST:PORT?...</span></div>
+              <div class="hint" id="status">—</div>
+            </div>
+            <div id="output" class="output" aria-label="VLESS output"></div>
+          </div>
+        </div>
+
+        <div class="footerNote">
+          Параметры reality мапятся так: <span class="kbd">sni</span>, <span class="kbd">fp</span>, <span class="kbd">pbk</span>, <span class="kbd">sid</span>, <span class="kbd">spx</span>, <span class="kbd">security=reality</span>, <span class="kbd">type=tcp</span>.
+        </div>
+      </section>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    const input = $("input");
+    const output = $("output");
+    const statusEl = $("status");
+    const toast = $("toast");
+    const auto = $("auto");
+    const remember = $("remember");
+
+    const LS_KEY = "xray_json_input_v1";
+
+    function showToast(msg){
+      toast.textContent = msg;
+      toast.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(()=>toast.classList.remove("show"), 2200);
+    }
+
+    function setStatus(msg){
+      statusEl.textContent = msg;
+    }
+
+    function normalizeText(text){
+      // allow "xray - { ... }"
+      const trimmed = (text || "").trim();
+      if (!trimmed) return "";
+      const idx = trimmed.indexOf("{");
+      if (idx > 0 && trimmed.slice(0, idx).toLowerCase().includes("xray")) {
+        return trimmed.slice(idx);
+      }
+      return trimmed;
+    }
+
+    function pickFirstVlessOutbound(cfg){
+      const outbounds = cfg?.outbounds;
+      if (!Array.isArray(outbounds)) {
+        throw new Error('В JSON нет массива "outbounds".');
+      }
+      const ob = outbounds.find(o => (o?.protocol || "").toLowerCase() === "vless");
+      if (!ob) throw new Error('Не найден outbound с protocol="vless".');
+      return ob;
+    }
+
+    function safeGet(obj, path){
+      return path.split(".").reduce((acc, key) => acc && acc[key] !== undefined ? acc[key] : undefined, obj);
+    }
+
+    function buildVlessUriFromOutbound(ob){
+      const vnext0 = safeGet(ob, "settings.vnext.0");
+      if (!vnext0) throw new Error('Не найден "settings.vnext[0]" у vless outbound.');
+      const address = vnext0.address;
+      const port = vnext0.port;
+      const user0 = safeGet(vnext0, "users.0");
+      if (!user0) throw new Error('Не найден "users[0]" внутри vnext[0].');
+
+      const uuid = user0.id;
+      if (!uuid) throw new Error('Не найден "id" (UUID) у users[0].');
+      if (!address) throw new Error('Не найден "address" у vnext[0].');
+      if (!port) throw new Error('Не найден "port" у vnext[0].');
+
+      const params = new URLSearchParams();
+
+      // common vless params
+      const encryption = user0.encryption || "none";
+      params.set("encryption", encryption);
+
+      if (user0.flow) params.set("flow", user0.flow);
+
+      // stream settings
+      const net = safeGet(ob, "streamSettings.network") || "tcp";
+      params.set("type", net);
+
+      const security = safeGet(ob, "streamSettings.security");
+      if (security) params.set("security", security);
+
+      // reality settings mapping (Hiddify/sing-box friendly)
+      const rs = safeGet(ob, "streamSettings.realitySettings");
+      if (security === "reality" || rs) {
+        // Some configs keep security="reality" and realitySettings object
+        const r = rs || {};
+        // sni
+        if (r.serverName) params.set("sni", r.serverName);
+        // fp
+        if (r.fingerprint) params.set("fp", r.fingerprint);
+        // publicKey => pbk
+        if (r.publicKey) params.set("pbk", r.publicKey);
+        // shortId => sid
+        if (r.shortId) params.set("sid", r.shortId);
+        // spiderX => spx (often empty)
+        if (r.spiderX !== undefined) params.set("spx", r.spiderX);
+      }
+
+      // Optional: allow "remark"/name (client will display it)
+      const name = "Hiddify";
+
+      const uri = `vless://${encodeURIComponent(uuid)}@${encodeURIComponent(address)}:${encodeURIComponent(port)}?${params.toString()}#${encodeURIComponent(name)}`;
+      return uri;
+    }
+
+    function convert(){
+      const raw = normalizeText(input.value);
+      if (!raw){
+        output.textContent = "";
+        setStatus("—");
+        return;
+      }
+
+      try{
+        const cfg = JSON.parse(raw);
+        const vlessOutbound = pickFirstVlessOutbound(cfg);
+        const uri = buildVlessUriFromOutbound(vlessOutbound);
+
+        output.textContent = uri;
+        setStatus("Готово ✅");
+      }catch(err){
+        output.textContent = "";
+        setStatus("Ошибка ❗");
+        showToast(err?.message ? String(err.message) : "Ошибка парсинга/сборки ссылки");
+      }
+    }
+
+    // Buttons
+    $("btnRebuild").addEventListener("click", () => {
+      convert();
+      showToast("Ссылка собрана");
+    });
+
+    $("btnCopy").addEventListener("click", async () => {
+      const text = (output.textContent || "").trim();
+      if (!text) return showToast("Нечего копировать");
+      try{
+        await navigator.clipboard.writeText(text);
+        showToast("Скопировано");
+      }catch{
+        // fallback
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+        showToast("Скопировано");
+      }
+    });
+
+    $("btnClear").addEventListener("click", () => {
+      input.value = "";
+      output.textContent = "";
+      setStatus("—");
+      if (remember.checked) localStorage.removeItem(LS_KEY);
+      showToast("Очищено");
+    });
+
+    $("btnExample").addEventListener("click", () => {
+      input.value =
+`xray - {
+  "inbounds": [
+    { "listen": "127.0.0.1", "port": 10808, "protocol": "socks", "settings": { "udp": true } }
+  ],
+  "log": { "loglevel": "error" },
+  "outbounds": [
+    {
+      "protocol": "vless",
+      "settings": {
+        "vnext": [
+          {
+            "address": "62.60.186.160",
+            "port": 443,
+            "users": [
+              {
+                "encryption": "none",
+                "flow": "xtls-rprx-vision",
+                "id": "19137c1a-79fc-457a-8d87-96ea2b39e45b"
+              }
+            ]
+          }
+        ]
+      },
+      "streamSettings": {
+        "network": "tcp",
+        "security": "reality",
+        "realitySettings": {
+          "fingerprint": "chrome",
+          "publicKey": "LCc19dF9zgDRSrHs_YNV6SzLMhKcMXEIktesHOHo2mQ",
+          "serverName": "www.googletagmanager.com",
+          "shortId": "1be4addd2766f2ee",
+          "spiderX": ""
+        }
+      }
+    }
+  ]
+}`;
+      convert();
+      showToast("Пример вставлен");
+    });
+
+    // Auto convert + shortcuts + remember
+    input.addEventListener("input", () => {
+      if (remember.checked) localStorage.setItem(LS_KEY, input.value);
+      if (auto.checked) convert();
+    });
+
+    input.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        e.preventDefault();
+        convert();
+        showToast("Ссылка собрана");
+      }
+    });
+
+    remember.addEventListener("change", () => {
+      if (remember.checked) {
+        localStorage.setItem(LS_KEY, input.value);
+        showToast("Запоминание включено");
+      } else {
+        localStorage.removeItem(LS_KEY);
+        showToast("Запоминание выключено");
+      }
+    });
+
+    // Restore
+    (function init(){
+      const saved = localStorage.getItem(LS_KEY);
+      if (saved && remember.checked) {
+        input.value = saved;
+        convert();
+      } else {
+        setStatus("—");
+      }
+    })();
+  </script>
+</body>
+</html>
